@@ -182,9 +182,10 @@ class WIBEmulator:
           reply_any = Any()
           reply_any.Pack(reply)
 
-          socket.send(reply_any.SerializeToString())
-          reply = wib_pb2.Poke()
-          handle_poke(reply.addr, reply.value)
+          return reply_any.SerializeToString()
+#          socket.send(reply_any.SerializeToString())
+#          reply = wib_pb2.Poke()
+#          handle_poke(reply.addr, reply.value)
       
           print(f"REPLY addr: {reply.addr}")
 
@@ -207,8 +208,10 @@ class WIBEmulator:
        
           reply_any = Any()
           reply_any.Pack(reply)
-       
-          socket.send(reply_any.SerializeToString())      
+
+          return reply_any.SerializeToString()
+
+#          socket.send(reply_any.SerializeToString())      
           # -------- Send reply --------
 #          resp_any = Any()
 #          resp_any.Pack(reply)
