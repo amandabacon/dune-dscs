@@ -3,3 +3,13 @@ zmqdevice:
     dev: 1
     host: localhost
     port: 5555
+
+  - tpc: 0
+    dev: 2
+    host: localhost
+    port: 5556
+
+  - tpc: 0
+    dev: 3
+    host: localhost
+    port: 5557

@@ -13,3 +13,9 @@ class ZMQSensorConfig:
     def get_temperatures(self):
         return self.config.get("temperatures") or {}
 
+    # Add from exercise 2
+    def get_currents(self):
+        return self.config.get("currents") or {}
+
+    def get_version(self):
+        return self.config.get("version") or {}

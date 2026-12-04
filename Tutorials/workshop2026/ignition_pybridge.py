@@ -20,7 +20,9 @@ cfg = ZMQDevicesConfig()
 zmq_sensor_cfg = ZMQSensorConfig()
 SENSOR_MAP_V = zmq_sensor_cfg.get_voltages()
 SENSOR_MAP_Temp = zmq_sensor_cfg.get_temperatures()
-#print("Loaded WIB sensor fields from config:")
+SENSOR_MAP_Curr = zmq_sensor_cfg.get_currents()
+VERSION_MAP = zmq_sensor_cfg.get_version()
+print("Loaded WIB sensor fields from config:")
 
 class ZMQ:
     def __init__(self, tpc, dev, host, port):
@@ -30,6 +32,8 @@ class ZMQ:
         self.port = port
         self.voltages = {name: [0.0] * n for name, n in SENSOR_MAP_V.items()}
         self.temperatures = {name: [0.0] * n for name, n in SENSOR_MAP_Temp.items()}
+        self.currents = {name: [0.0] * n for name, n in SENSOR_MAP_Curr.items()}
+        self.version = {name: [0.0] * n for name, n in VERSION_MAP.items()}
 
 def initialize_nodes(parent, idx, nodes, mapping, tpc, izmq):
     """Create one OPC UA object + variables per entry in `mapping`, under `parent`."""
@@ -107,6 +111,7 @@ def zmqd_request(port, req_msg, resp_msg_class, label, use_any_response=True):
 
 
 if __name__ == "__main__":
+    # Endpoint used to get connection to Ignition
     server = Server()
     server.set_endpoint("opc.tcp://0.0.0.0:4840/freeopcua/server/")
     server.set_server_name("ZMQ-Ignition Bridge Server")
@@ -126,7 +131,8 @@ if __name__ == "__main__":
 
         initialize_nodes(zmq_obj, idx, Nodes[(tpc, izmq)], zmqd.voltages, tpc, izmq)
         initialize_nodes(zmq_obj, idx, Nodes[(tpc, izmq)], zmqd.temperatures, tpc, izmq)
-
+        initialize_nodes(zmq_obj, idx, Nodes[(tpc, izmq)], zmqd.currents, tpc, izmq)
+        initialize_nodes(zmq_obj, idx, Nodes[(tpc, izmq)], zmqd.version, tpc, izmq)
 
     server.start()
     print(f"Server started at {server.endpoint}")
@@ -149,6 +155,10 @@ if __name__ == "__main__":
                 if resp is not None:
                     update_node(resp, Nodes, wib_ob)
 
+                # Add from exercise 2
+                resp = zmqd_request(port, zmq_em_pb2.GetVersion(), zmq_em_pb2.GetVersion, "Version", use_any_response=False)
+                if resp is not None:
+                    update_node(resp, Nodes, wib_ob)
 
     except KeyboardInterrupt:
         pass

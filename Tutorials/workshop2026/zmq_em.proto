@@ -2,8 +2,13 @@ syntax = "proto3";
 package zmq_em;
 
 message GetSensors{
+    // The equal here is ID! Don't reuse, can append, use new number for each addition
     double Temp1 = 1;
-    repeated double vol1 = 2; 
-
+    repeated double vol1 = 2;
+    double current = 3;
 } 
+
+message GetVersion{
+    string version = 1;
+}
 

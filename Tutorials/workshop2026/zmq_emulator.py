@@ -11,7 +11,7 @@ class WIBEmulator:
         self.ADDRESSGLOVAL = 0x0000
         pass
     
-    def handle_request(self, raw_msg: bytes):
+    def handle_request(self, raw_msg: bytes): # Messages handler
 
       try:
           raw_str = raw_msg.decode("utf-8").strip().strip('"')
@@ -28,18 +28,28 @@ class WIBEmulator:
 
       if msg_any.type_url.endswith("zmq_em.GetSensors"):
             reply = zmq_em_pb2.GetSensors()
-            # Add your sensors here
-            reply.Temp1 = 24
-            reply.vol1.append(12)
-            reply.vol1.append(22)
+            # Add your sensors here--fill these sensor fields out
+            reply.Temp1 = 24 + random.gauss(0, 1) # Gauss added to make non-constant number
+            reply.vol1.append(12 + random.gauss(0, 1))
+            reply.vol1.append(22 + random.gauss(0, 1))
+            reply.current = 5 + random.gauss(0, 1) # Added in exercise 2
 
-            print ("Temo1 = ", reply.Temp1)
+            print ("Temp1 = ", reply.Temp1)
             print ("vol1[0] = ", reply.vol1[0])
             print ("vol1[1] = ", reply.vol1[1])
+            print ("current = ", reply.current) # Added in exercise 2
 
             print("[OK] Sent sensor readings")
             return reply.SerializeToString()
-  
+
+      # Add new message that was added in .proto
+      elif msg_any.type_url.endswith("zmq_em.GetVersion"): # Added in exercise 2
+          reply = zmq_em_pb2.GetVersion()
+
+          reply.version = "v1.0.0"
+
+          return reply.SerializeToString()
+
       else:
           print("Unknown type:", msg_any.type_url)
           return b''
@@ -49,17 +59,29 @@ class WIBEmulator:
       return None
 
 def main():
+    # Define port we will use
     context = zmq.Context()
     socket = context.socket(zmq.REP)
-    socket.bind("tcp://*:5555")
+    socket.bind("tcp://*:5555") # Start with port 21000? For lots of emulators
 
     print("ZMQ Emulator running at tcp://*:5555")
 
+    # Initialization of messages handler class
     wib = WIBEmulator()
 
+    # Loop waits for message that comes from bridge. Pass message to messages handler and send reply
     while True:
         try:
             raw = socket.recv()
+            reply = wib.handle_request(raw)
+            if reply:
+                socket.send(reply)
+            else:
+                print("Wrong message, the reply is empty")
+                socket.send(b"")
+        except Exception as e:
+            print(f"[!] Runtime error: {e}")
+            socket.send(b"")
             
             l = len(raw)
            # calis = raw[28:32]
