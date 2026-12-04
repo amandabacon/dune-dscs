@@ -1,0 +1,284 @@
+# Config for one DAQ Readout Switch built from the "DAQ -- Readout Switches" rows in DCS_Intake_DAQ_v3.xlsx ("Tag List" tab).
+# TODO placeholders: PSU status, fan speed, chassis/ASIC temp, and make this extendable to many switches
+
+snmp_devices:
+    - id: fddaq_ReadoutSwitch_01
+      host: 192.168.10.11
+      port: 161
+      community: public # Needs confirmation!
+      version: 2c
+      poll_interval: 10 # Matches "Poll / Scan Rate" = 10000 ms for most rows
+
+      sensors:
+          - name: Statud_UptimeSeconds
+            old: "1.3.6.1.2.1.1.3.0"
+
+          - name: Ports_Port01_LinkUp
+            old: "1.3.6.1.2.1.2.2.1.8.1"
+          - name: Ports_Port01
+            old:
+
+# Readout Switch tag list; OID mapping pass
+
+# Builds on devices.yaml (every tag/description/data_type/access/historize field there is unchanged and still traces to the spreadsheet). This file adds real OIDs where a standard, vendor-neutral MIB genuinely covers the value (RFC 1213 MIB-II / RFC 2863 IF-MIB). These are verifiable now, independent of which switch DUNE ends up buying. Everything else (PSU/fan/temperature/identity) has no standard MIB and stays a TODO. That's not a gap in this file, it's a gap that can't close until a switch vendor is chosen (ICD Sec 4.1).
+
+# oid_source values used below:
+#   "IF-MIB" -> RFC 2863, standard on every managed switch
+#   "MIB-II" -> RFC 1213, standard on every managed switch
+#   "vendor" -> vendor-proprietary MIB, no OID possible yet
+#   "n/a" -> not an SNMP value at all (see note on each)
+
+# ifIndex convention: all Port01-style OIDs below assume ifIndex == port number, which is UNVERIFIED. Flagged individually below too. Confirm with 'snmpwalk -v2c -c <community> <switch-ip> 1.3.6.1.2.1.2.2.1.2' (ifDescr) against a real switch before trusting this mapping.
+
+# DAQ DSCS Intake Doc -- Tag List: Subsystem Signal/Tag Name Description OPC-UA Node Address Data Type Eng Units Signal Source Scaling Derivation Sensor Span Min Sensor Span Max Nominal Value Desired Range Min Desired Range Max Low Interlock (Trip) Low-Low Low High High-High High Interlck (Trip) Alarm Deadband/Hysteresis Alarm On-Delay (s) Interlock Action DCS Access Historize? Min Historization Rate (ms) Poll/Scan Rate (ms) Notes
+
+# DTS SC Tag List: Subsystem Signal/Tag Name Description Data Type Eng Units Signal Source DCS Access Historize? Min Historization Rate (ms) Poll/Scan Rate (ms) Notes
+
+# 21 readout switches for VD
+# 23 readout switches for HD
+
+readout_switch_tags:
+  # Identity: These are static config/inventory facts about the device, not SNMP-pollable telemetry. Best set from devices.yaml's own id/host fields at bridge startup, not fetched every poll cycle.
+  - tag: _Name
+    node_address: Identity.Name
+    oid: null
+    oid_source: n/a
+    oid_note: "Static identity; set from devices.yaml's own device id at bridge startup, not polled."
+
+  - tag: _DeviceRole
+    node_address: Identitiy.DeviceRole
+    oid: null
+    oid_source: n/a
+    oid_note: "Static identity; constant string 'ReadoutSwitch', not polled."
+
+  - tag: _Location
+    node_address: Identity.Location
+    oid: null
+    oid_source: n/a
+    oid_note: "Static identity; set from devices.yaml config (e.g. a 'location' field), not polled."
+
+  # Power: Vendor-proprietary on every switch vendor. No standard MIB defines PSU status/wattage in a vendor-independent way.
+  - tag: _Psu1OK
+    node_address: Power.Psu1Ok
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB once switch model is chosen."
+
+  - tag: _Psu2OK
+    node_address: Power.Psu2Ok
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _Psu1InputPower
+    node_address: Power.Psu1InputPower
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _Psu2InputPower
+    node_address: Power.Psu2InputPower
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _TotalInputPower
+    node_address: Power.TotalInputPower
+    oid: null
+    oid_source: n/a
+    oid_note: "Derived (Psu1+Psu2 InputPower); computed in the bridge from the two vendor OIDs above once they exist, not its own OID."
+
+  # Temperature: Also vendor-proprietary (no standard MIB covers chassis/CPU/ASIC temperature sensors in a vendor-neutral way).
+  - tag: _CpuTemp
+    node_address: Temperature.CpuTemp
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _InletTemp
+    node_address: Temperature.InletTemp
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _ExhaustTemp
+    node_address: Temperature.ExhaustTemp
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _AsicTemp
+    node_address: Temperature.AsicTemp
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  # Fans: Same story, vendor-proprietary.
+  - tag: _Fan1Speed
+    node_address: Fans.Fan1Speed
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _Fan1Ok
+    node_address: Fans.Fan1Ok
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _Fan2Speed
+    node_address: Fans.Fan2Speed
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _Fan2Ok
+    node_address: Fans.Fan2Ok
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _Fan3Speed
+    node_address: Fans.Fan3Speed
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  - tag: _Fan3Ok
+    node_address: Fans.Fan3Ok
+    oid: null
+    oid_source: vendor
+    oid_note: "TODO: vendor enterprise MIB."
+
+  # Port 01: standard IF-MIB. ifIndex assumed == 1 for port 1. UNVERIFIED, confirm against a real switch's ifTable.
+  - tag: _Port01LinkUp
+    node_address: Ports.Port01.LinkUp
+    oid: "1.3.6.1.2.1.2.2.1.8.1"
+    oid_source: IF-MIB
+    oid_note: "ifOperStatus.1 - returns int (1 = up,2 = down,3 = testing,...), not the sheet's Boolean directly. Needs a transform (int == 1 -> true) in the bridge/reader, same as sensor_readers.py's TRANSFORMS['eq1']. ifIndex=1 assumption UNVERIFIED."
+
+  - tag: _Port01RxUtilization
+    node_address: Ports.Port01.RxUtilization
+    oid: null
+    oid_source: n/a
+    oid_note: "Derived in the bridge from ifInOctets.1 (below) and ifHighSpeed.1 (below), not its own OID - see sensor_readers.py's 'derived: rate_percent'."
+
+  - tag: _Port01RxErrors
+    node_address: Ports.Port01.RxErrors
+    oid: "1.3.6.1.2.1.2.2.1.14.1"
+    oid_source: IF-MIB
+    oid_note: "ifInErrors.1"
+
+  - tag: _Port01RxDiscards
+    node_address: Ports.Port01.RxDiscards
+    oid: "1.3.6.1.2.1.2.2.1.13.1"
+    oid_source: IF-MIB
+    oid_note: "ifInDiscards.1"
+
+  - tag: _Port01TxUtilization
+    node_address: Ports.Port01.TxUtilization
+    oid: null
+    oid_source: n/a
+    oid_note: "Derived from ifOutOctets.1 (below) and ifHighSpeed.1 (below), same as RxUtilization."
+
+  - tag: _Port01TxErrors
+    node_address: Ports.Port01.TxErrors
+    oid: "1.3.6.1.2.1.2.2.1.20.1"
+    oid_source: IF-MIB
+    oid_note: "ifOutErrors.1"
+
+  - tag: _Port01TxDiscards
+    node_address: Ports.Port01.TxDiscards
+    oid: "1.3.6.1.2.1.2.2.1.19.1"
+    oid_source: IF-MIB
+    oid_note: "ifOutDiscards.1"
+
+  # Not sheet rows on their own, but required inputs the two Utilization rows above depend on. Listed here so the dependency is explicit rather than hidden inside bridge code.
+  - tag: _Port01RxOctets_raw
+    node_address: null
+    oid: "1.3.6.1.2.1.2.2.1.10.1"
+    oid_source: IF-MIB
+    oid_note: "ifInOctets.1 - NOT a sheet row. Raw byte counter needed as RxUtilization's numerator. 32-bit, wraps - ifHCInOctets (1.3.6.1.2.1.31.1.1.1.6.1) is the 64-bit version if the switch supports it."
+
+  - tag: _Port01TxOctets_raw
+    node_address: null
+    oid: "1.3.6.1.2.1.2.2.1.16.1"
+    oid_source: IF-MIB
+    oid_note: "ifOutOctets.1 - NOT a sheet row. Needed as TxUtilization's numerator."
+
+  - tag: _Port01LinkSpeedMbps_raw
+    node_address: null
+    oid: "1.3.6.1.2.1.31.1.1.1.15.1"
+    oid_source: IF-MIB
+    oid_note: "ifHighSpeed.1, in Mbps. NOT a sheet row. Needed as both Utilization rows' denominator."
+
+  # <repeat for ports to 1-36> - apply the same 8-OID pattern above (5 sheet rows + 3 raw-counter dependencies) to ifIndex 2..36. Not expanded here; see generate_switch_devices_yaml.py for a script that does this mechanically once ifIndex numbering is confirmed for real.
+
+  # Management Port: ifIndex unknown; management interfaces are frequently a separate ifIndex range or a distinct out-of-band NIC, not a simple continuation of the data-port numbering.
+  - tag: _MgmtPortLinkUp
+    node_address: Ports.MgmtPort.LinkUp
+    oid: null
+    oid_source: IF-MIB
+    oid_note: "Same OID family as data ports (ifOperStatus) once the mgmt port's real ifIndex is known. TODO until confirmed against a real switch's ifTable."
+
+  - tag: _MgmtPortRxUtilization
+    node_address: Ports.MgmtPort.RxUtilization
+    oid: null
+    oid_source: n/a
+    oid_note: "Derived, same pattern as port Utilization. Blocked on MgmtPort's ifIndex."
+
+  - tag: _MgmtPortRxErrors
+    node_address: Ports.MgmtPort.RxErrors
+    oid: null
+    oid_source: IF-MIB
+    oid_note: "ifInErrors.<mgmt ifIndex>. TODO until ifIndex known."
+
+  - tag: _MgmtPortRxDiscards
+    node_address: Ports.MgmtPort.RxDiscards
+    oid: null
+    oid_source: IF-MIB
+    oid_note: "ifInDiscards.<mgmt ifIndex>. TODO until ifIndex known."
+
+  - tag: _MgmtPortTxUtilization
+    node_address: Ports.MgmtPort.TxUtilization
+    oid: null
+    oid_source: n/a
+    oid_note: "Derived. Blocked on MgmtPort's ifIndex."
+
+  - tag: _MgmtPortTxErrors
+    node_address: Ports.MgmtPort.TxErrors
+    oid: null
+    oid_source: IF-MIB
+    oid_note: "ifOutErrors.<mgmt ifIndex>. TODO until ifIndex known."
+
+  - tag: _MgmtPortTxDiscards
+    node_address: Ports.MgmtPort.TxDiscards
+    oid: null
+    oid_source: IF-MIB
+    oid_note: "ifOutDiscards.<mgmt ifIndex>. TODO until ifIndex known."
+
+  # Status:
+  - tag: _UptimeSeconds
+    node_address: Status.UptimeSeconds
+    oid: "1.3.6.1.2.1.1.3.0"
+    oid_source: MIB-II
+    oid_note: "sysUpTime.0; returned in centiseconds (hundredths of a second), NOT seconds. Needs /100 scaling in the bridge (sensor_readers.py's 'scale' field) to match the sheet's stated Eng Units of 'seconds'."
+
+  - tag: _Reachable
+    node_address: Status.Reachable
+    oid: null
+    oid_source: n/a
+    oid_note: "Not itself an OID. This is 'did the SNMP request succeed at all', i.e. whether sysUpTime.0 (or any poll) came back vs. timed out. Set by the bridge/reader based on poll success, not read as a value."
+
+  - tag: _OverallStatus
+    node_address: Status.OverallStatus
+    oid: null
+    oid_source: n/a
+    oid_note: "Sheet: 'Derived from aggregate status of all other variables.' A bridge-side computation over every other tag's value, not an OID at all."
+
+  # Control:
+  - tag: _RebootCmd
+    node_address: Control.RebootCommand
+    oid: null
+    oid_source: vendor
+    oid_note: "Write-only SNMP SET on a vendor-specific reboot OID, Needs vendor MIB once chosen, AND DAQ-expert authorization gating per ICD Appendix A.4 before it's wired up at all. Current SNMPReader only supports GET, not SET. Separate code path needed."
